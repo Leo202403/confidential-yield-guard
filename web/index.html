@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Confidential Yield Guard — encrypted net-EV gate on BNB Chain</title>
+    <meta name="description" content="Only move LP capital when ground-truth net expected value clears your threshold — checked on encrypted amounts with Zama FHEVM on BNB Smart Chain." />
+  </head>
+  <body>
+    <header class="top">
+      <div class="brand">
+        <span class="logo" aria-hidden="true">◈</span>
+        <div>
+          <h1>Confidential Yield Guard</h1>
+          <p class="tagline">Ground-truth net EV for LP moves — enforced on <em>encrypted</em> size and threshold with Zama FHEVM on BNB Chain.</p>
+        </div>
+      </div>
+    </header>
+
+    <main>
+      <section class="panel" aria-labelledby="calc-title">
+        <div class="panel-head">
+          <h2 id="calc-title">1 · Is this move actually worth it?</h2>
+          <div id="scenarios" class="scenarios" role="group" aria-label="Demo scenarios"></div>
+        </div>
+        <p id="scenario-story" class="story"></p>
+        <div class="calc-grid">
+          <form id="calc" class="calc" onsubmit="return false" novalidate>
+            <fieldset>
+              <legend>Your plan</legend>
+              <div class="fields">
+                <label class="field"><span class="field-label">Position <span class="unit">USD</span></span><input id="p-position" inputmode="decimal" /></label>
+                <label class="field"><span class="field-label">Horizon <span class="unit">days</span></span><input id="p-horizon" inputmode="numeric" /></label>
+                <label class="field"><span class="field-label">Min profit <span class="unit">USD</span></span><input id="p-minprofit" inputmode="decimal" /></label>
+                <label class="field"><span class="field-label">Price range</span>
+                  <select id="p-range"><option value="full">Full range</option><option value="concentrated">Concentrated</option></select></label>
+                <label class="field"><span class="field-label">Range low <span class="unit">%</span></span><input id="p-lower" inputmode="decimal" /></label>
+                <label class="field"><span class="field-label">Range high <span class="unit">%</span></span><input id="p-upper" inputmode="decimal" /></label>
+                <label class="field"><span class="field-label">Stress move <span class="unit">± %</span></span><input id="p-stress" inputmode="decimal" /></label>
+                <label class="field"><span class="field-label">Max stress loss <span class="unit">USD</span></span><input id="p-maxstress" inputmode="decimal" placeholder="optional" /></label>
+              </div>
+            </fieldset>
+            <fieldset>
+              <legend>Market facts <span class="muted">(blank = not measured, never 0)</span></legend>
+              <div id="market-fields" class="fields"></div>
+            </fieldset>
+          </form>
+          <aside id="verdict" class="verdict" aria-live="polite"></aside>
+        </div>
+      </section>
+
+      <section class="panel" aria-labelledby="exec-title">
+        <div class="panel-head">
+          <h2 id="exec-title">2 · Move it — without showing anyone the size or the verdict</h2>
+        </div>
+        <div id="exec" class="exec"></div>
+      </section>
+    </main>
+
+    <footer class="foot">
+      <p>Open source · MIT · No private keys are stored by this app. Test token only (cDUSD has no value).
+        Math: Uniswap v3 whitepaper; LVR from Milionis et al. (2022). Scenario numbers are synthetic.</p>
+    </footer>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
