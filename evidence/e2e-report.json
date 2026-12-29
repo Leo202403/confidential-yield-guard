@@ -1,0 +1,184 @@
+{
+  "base": "http://127.0.0.1:5173/",
+  "at": "2026-12-29T04:22:14.557Z",
+  "passed": 35,
+  "total": 35,
+  "results": [
+    {
+      "name": "default scenario is GO",
+      "ok": true,
+      "detail": "GO"
+    },
+    {
+      "name": "changing position changes net EV (no fake control)",
+      "ok": true,
+      "detail": "$571.21 → $45.41"
+    },
+    {
+      "name": "short horizon flips to NO-GO (fixed costs dominate)",
+      "ok": true,
+      "detail": "NO-GO"
+    },
+    {
+      "name": "hot-APR scenario is NO-GO",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "NO-GO explains negative expectancy",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "missing-gas scenario is INSUFFICIENT DATA",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "net EV shown as unknown, not 0",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "gas field flagged as missing",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "non-numeric input → INVALID INPUT (error state)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "verified 0 gas is accepted (0 ≠ missing)",
+      "ok": true,
+      "detail": "GO"
+    },
+    {
+      "name": "zero TVL → INVALID INPUT",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "blank TVL → INSUFFICIENT DATA",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "connected to local FHEVM node",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "encrypted faucet → user-decrypted balance $50,000.00",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "gate approved as operator",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "submit enabled on GO",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "GO intent: decrypted decision PASS",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "GO intent: $25,000.00 moved",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "GO intent: chain agrees with local mirror",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "balance now $25,000.00, position $25,000.00",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "observer view shows no amount/verdict",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "submit locked on NO-GO",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "forced NO-GO intent: contract decides FAIL",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "forced NO-GO intent: $0.00 moved",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "forced NO-GO intent: chain agrees with local mirror",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "balance unchanged at $25,000.00",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "missing-gas pool shown as not attested / reverts",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "forced intent on incomplete profile reverts ProfileIncomplete",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "withdraw restores balance $50,000.00",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "Bob sees his own (zero) balance, not Alice’s",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "mobile 390px: no horizontal overflow",
+      "ok": true,
+      "detail": "overflow=0px"
+    },
+    {
+      "name": "no visible text below 12px",
+      "ok": true,
+      "detail": "count=0"
+    },
+    {
+      "name": "single h1",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "every input/select is labelled",
+      "ok": true,
+      "detail": "unlabeled=0"
+    },
+    {
+      "name": "zero console errors",
+      "ok": true,
+      "detail": ""
+    }
+  ],
+  "consoleErrors": []
+}
