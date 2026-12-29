@@ -104,6 +104,10 @@ No code, parameters, wallet addresses, server details or data from any internal 
 
 **Residual leakage (explicit non-goals):** the pool id and horizon are public; the timing and the caller address are public; deposits into the demo token faucet reveal nothing more than the encrypted mint, but funding a fresh address with gas is a public link. Repeated identical intents can be correlated by timing. FHE hides values, not the transaction graph; combine with a fresh address if graph privacy matters. Zama's threshold KMS / coprocessor trust assumptions apply on testnet.
 
+**Findings from testing (2026-12-29):**
+* *Order-dependent residue:* the first transfer into a never-written encrypted balance (e.g. the vault's) emits one extra `TrivialEncrypt` executor event. An early test compared a first-ever passing intent with a later failing one and caught this extra event. It depends on call order, not on the verdict. Pass and fail now produce identical log shapes from the same warmed-up state in both orders (contract test `public footprint … in either order`). Mitigation option for production: pre-initialise vault and position handles.
+* *Mock gas is value-dependent:* on the cleartext stack, a pass costs ≈ 2.46 M gas and a fail ≈ 2.36 M, because the mock stores plaintext results. On the real FHEVM host chain, handles are value-independent hashes and computation happens off chain, so gas *should* be equal. **Unverified until the BSC-testnet deployment** (owner step); top item for independent review.
+
 **Integer-overflow guard:** FHE arithmetic wraps silently, so the gate ANDs `A ≤ 2^40` and `M ≤ 2^40` into `pass`; public profile fields are range-checked on write, so 128-bit products cannot wrap for any accepted input.
 
 ## 7. What is real vs. not yet done

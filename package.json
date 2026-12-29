@@ -16,7 +16,10 @@
     "test:contracts": "npm run test -w contracts",
     "chain": "npm run chain -w contracts",
     "deploy:local": "npm run deploy:local -w contracts",
-    "web": "npm run dev -w web"
+    "web": "npm run dev -w web",
+    "build:web": "npm run build -w web",
+    "e2e": "node web/e2e/demo.e2e.mjs http://127.0.0.1:5173/ evidence",
+    "typecheck": "npm run typecheck -w engine && npm run typecheck -w contracts && npx tsc --noEmit -p web"
   },
   "engines": {
     "node": ">=22"
