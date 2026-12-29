@@ -1,0 +1,24 @@
+{
+  "name": "confidential-yield-guard",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Ground-truth net-EV gate for LP rebalancing, enforced on encrypted positions with Zama FHEVM on BNB Smart Chain.",
+  "license": "MIT",
+  "type": "module",
+  "workspaces": [
+    "engine",
+    "contracts",
+    "web"
+  ],
+  "scripts": {
+    "test": "npm run test -w engine && npm run test -w contracts",
+    "test:engine": "npm run test -w engine",
+    "test:contracts": "npm run test -w contracts",
+    "chain": "npm run chain -w contracts",
+    "deploy:local": "npm run deploy:local -w contracts",
+    "web": "npm run dev -w web"
+  },
+  "engines": {
+    "node": ">=22"
+  }
+}
