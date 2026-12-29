@@ -151,6 +151,27 @@ void describe('Confidential Yield Guard on the FHEVM cleartext stack', async fun
       );
     });
 
+    void it('constructor rejects zero token/curator and a zero maxProfileAge; curator cannot be zeroed', async function () {
+      const zero = '0x0000000000000000000000000000000000000000';
+      const d = await deploy();
+      await viem.assertions.revertWithCustomError(
+        viem.deployContract('ConfidentialYieldGate', [zero, curator.account.address, DAY]),
+        d.gate,
+        'ZeroAddress',
+      );
+      await viem.assertions.revertWithCustomError(
+        viem.deployContract('ConfidentialYieldGate', [d.token.address, zero, DAY]),
+        d.gate,
+        'ZeroAddress',
+      );
+      await viem.assertions.revertWithCustomError(
+        viem.deployContract('ConfidentialYieldGate', [d.token.address, curator.account.address, 0]),
+        d.gate,
+        'BadMaxProfileAge',
+      );
+      await viem.assertions.revertWithCustomError(d.gate.write.setCurator([zero]), d.gate, 'ZeroAddress');
+    });
+
     void it('horizon 0 and > 3650 days revert', async function () {
       const d = await deploy();
       await viem.assertions.revertWithCustomError(submit(d, alice, 'stable', 1n, 0n, 0), d.gate, 'BadHorizon');

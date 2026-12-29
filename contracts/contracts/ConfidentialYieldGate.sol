@@ -77,6 +77,8 @@ contract ConfidentialYieldGate is ZamaMultiChainConfig {
     error ProfileStale(bytes32 poolId, uint48 updatedAt, uint48 maxAge);
     error ProfileOutOfBounds(bytes32 poolId, uint8 field);
     error BadHorizon(uint16 horizonDays);
+    error ZeroAddress();
+    error BadMaxProfileAge();
 
     modifier onlyCurator() {
         if (msg.sender != curator) revert NotCurator(msg.sender);
@@ -84,6 +86,8 @@ contract ConfidentialYieldGate is ZamaMultiChainConfig {
     }
 
     constructor(IConfidentialToken token_, address curator_, uint48 maxProfileAge_) {
+        if (address(token_) == address(0) || curator_ == address(0)) revert ZeroAddress();
+        if (maxProfileAge_ == 0) revert BadMaxProfileAge();
         token = token_;
         curator = curator_;
         maxProfileAge = maxProfileAge_;
@@ -91,6 +95,7 @@ contract ConfidentialYieldGate is ZamaMultiChainConfig {
     }
 
     function setCurator(address next) external onlyCurator {
+        if (next == address(0)) revert ZeroAddress();
         emit CuratorChanged(curator, next);
         curator = next;
     }
