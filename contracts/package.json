@@ -12,7 +12,7 @@
     "@types/node": "^22.20.8",
     "hardhat": "^3.25.0",
     "typescript": "^5.9.3",
-    "viem": "^2.55.19",
+    "viem": "^2.58.15",
     "@yield-guard/engine": "0.1.0"
   },
   "dependencies": {
