@@ -88,6 +88,8 @@ All money in USD in the engine; on chain in token base units (6 decimals).
 
 **Missing ≠ zero.** Every measured input is a tagged value: `{ status: 'verified', value }` or `{ status: 'missing' }`. A verified `0` is legal; a missing gas fee is never coerced to `0`. On chain, the curator's pool profile carries a `knownMask`; the gate **reverts** if any bit is unset or the profile is older than `maxAge`.
 
+**Numeric fail-closed (blind review R1):** every USD amount and market value is capped at 1e15, concentrated-range bounds must sit at least 1e-7 % from the price (closer bounds make the concentration factor 1/0 in IEEE-754), and any non-finite intermediate returns INVALID. The verdict is `margin ≥ 0 ? GO : NO_GO`, so a NaN can never default to GO.
+
 **On-chain mapping is conservative:** APR and TVL are floored, every cost is ceiled, so the integer gate can only be *stricter* than the float engine (property-tested).
 
 ### Reuse boundary with internal research
@@ -108,7 +110,7 @@ No code, parameters, wallet addresses, server details or data from any internal 
 * *Order-dependent residue:* the first transfer into a never-written encrypted balance (e.g. the vault's) emits one extra `TrivialEncrypt` executor event. An early test compared a first-ever passing intent with a later failing one and caught this extra event. It depends on call order, not on the verdict. Pass and fail now produce identical log shapes from the same warmed-up state in both orders (contract test `public footprint … in either order`). Mitigation option for production: pre-initialise vault and position handles.
 * *Mock gas is value-dependent:* on the cleartext stack, a pass costs ≈ 2.46 M gas and a fail ≈ 2.36 M, because the mock stores plaintext results. On the real FHEVM host chain, handles are value-independent hashes and computation happens off chain, so gas *should* be equal. **Unverified until the BSC-testnet deployment** (owner step); top item for independent review.
 
-**Integer-overflow guard:** FHE arithmetic wraps silently, so the gate ANDs `A ≤ 2^40` and `M ≤ 2^40` into `pass`; public profile fields are range-checked on write, so 128-bit products cannot wrap for any accepted input.
+**Integer-overflow guard:** FHE arithmetic wraps silently, so the gate ANDs `0 < A ≤ 2^44` and `M ≤ 2^44` into `pass` (2^44 base units ≈ 17.59M USD); public profile fields are range-checked on write, so 128-bit products cannot wrap for any accepted input.
 
 ## 7. What is real vs. not yet done
 

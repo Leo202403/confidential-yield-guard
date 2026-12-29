@@ -9,7 +9,7 @@ Built for the **BNB Chain Privacy Hackathon** · track **Zama — Confidential O
 | Net-EV engine | TypeScript, pure, fail-closed (*missing is never zero*) |
 | Privacy | Zama FHEVM (`@fhevm/solidity 0.14.9`, `@fhevm/sdk 0.14.10`): amount + profit threshold stay encrypted end to end |
 | Chain | BNB Smart Chain Testnet (chainId 97) via `ZamaMultiChainConfig`; local Zama cleartext FHEVM stack for reproducible demos |
-| Tests | 36 engine unit/property tests · 16 FHE contract tests · 35-check browser E2E |
+| Tests | 42 engine unit/property tests · 17 FHE contract tests · 46-check browser E2E |
 
 ---
 
@@ -54,6 +54,7 @@ gross − costs ≥ minProfit
 | Costs | entry+exit gas · `P·slip` · rebalances `n30·D/30·(gas + P·0.5·slipR)` · **LVR** `P·σ²/8·c·D/365` |
 | Stress | exact Uniswap-v3 range IL under ±m % (advisory; enforced if you set a cap) |
 | Sensitivity | break-even APR, break-even horizon, max tolerable slippage |
+| Numeric safety | inputs capped at 1e15, range bounds ≥ 1e-7 % from price, any non-finite intermediate → INVALID (never GO) |
 
 LVR follows Milionis, Moallemi, Roughgarden & Zhang (2022); `c = 1/(1−(pa/pb)^¼)` is the v3 capital-efficiency factor, an approximation for asymmetric ranges. The float→integer mapping floors yield terms and ceils cost terms, so the chain can only be **stricter** than the engine. This is property-tested, along with the absence of 128-bit overflow for every accepted input.
 
@@ -88,6 +89,7 @@ npm run deploy:local && node web/e2e/demo.e2e.mjs http://127.0.0.1:5173/ evidenc
 ```
 
 > If `~/.config` is not writable on your machine, prefix Hardhat commands with `XDG_CONFIG_HOME=$PWD/.hardhat`.
+> On minimal Linux servers without desktop libraries, Chromium needs its shared libraries and a fontconfig: install them with `npx playwright install-deps chromium`, or point `LD_LIBRARY_PATH` and `FONTCONFIG_FILE` at an extracted copy.
 
 ### Deploy to BSC Testnet (owner step)
 
@@ -98,7 +100,7 @@ npx hardhat keystore set BSC_TESTNET_PRIVATE_KEY   # a throwaway testnet key, ne
 npm run deploy:bscTestnet                           # writes web/public/deployments/97.json
 ```
 
-Then `npm run build -w web` and host `web/dist`. On a non-localhost origin the app connects through an injected wallet (`window.ethereum`) and the Zama testnet relayer.
+Then `npm run build -w web` and host `web/dist`. On a non-localhost origin the app connects through an injected wallet (`window.ethereum`) and the Zama testnet relayer. It checks `eth_chainId`, asks the wallet to switch to (or add) BSC Testnet `0x61`, re-checks the live chain id, and refuses to connect on any other chain.
 
 ---
 
@@ -128,7 +130,7 @@ DESIGN_AND_TRACK_AUDIT.md   track choice, SDK verification, threat model
 |---|---|
 | Engine + property tests | ✅ real, passing |
 | FHE contracts on Zama cleartext FHEVM | ✅ real execution incl. ACL / proofs / HCU limits |
-| Web demo ↔ local FHEVM node | ✅ real transactions, 35/35 E2E checks |
+| Web demo ↔ local FHEVM node | ✅ real transactions, 46/46 E2E checks |
 | BSC Testnet deployment | ⏳ script ready, owner action required |
 | Real FHE ciphertexts via Zama relayer | ⏳ testnet only, not yet exercised |
 
