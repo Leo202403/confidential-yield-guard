@@ -20,7 +20,8 @@ import {
   type PublicClient,
   type WalletClient,
 } from 'viem';
-import { bscTestnet as fhevmBscTestnet, defineFhevmChain, type FhevmChain } from '@fhevm/sdk/chains';
+import { sepolia as viemSepolia } from 'viem/chains';
+import { bscTestnet as fhevmBscTestnet, defineFhevmChain, sepolia as fhevmSepolia, type FhevmChain } from '@fhevm/sdk/chains';
 import { createFhevmClient, hasFhevmRuntimeConfig, setFhevmRuntimeConfig } from '@fhevm/sdk/viem';
 import { createFhevmCleartextClient } from '@fhevm/sdk/viem/cleartext';
 
@@ -130,7 +131,16 @@ export async function connectTestnet(dep: Deployment): Promise<Session> {
   if (live !== BSC_TESTNET_ID) throw new Error(`Wallet is on chainId ${live}; expected BSC Testnet (97)`);
   const wallet = createWalletClient({ chain, account, transport });
   ensureRuntime();
-  const fhevm = createFhevmClient({ publicClient, chain: fhevmBscTestnet }) as unknown as Fhevm;
+  // Zama's testnet KMSGeneration registry (protocolId 10001) lives on Sepolia for all testnets.
+  const keyVerifier = createPublicClient({
+    chain: viemSepolia,
+    transport: http('https://ethereum-sepolia-rpc.publicnode.com'),
+  });
+  const fhevm = createFhevmClient({
+    publicClient,
+    chain: fhevmBscTestnet,
+    options: { keyVerification: { chain: fhevmSepolia, client: keyVerifier } },
+  }) as unknown as Fhevm;
   await fhevm.ready;
   return { mode: 'testnet', deployment: dep, publicClient, wallet, account, accounts, fhevm };
 }

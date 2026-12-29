@@ -16,6 +16,7 @@
     "test:contracts": "npm run test -w contracts",
     "chain": "npm run chain -w contracts",
     "deploy:local": "npm run deploy:local -w contracts",
+    "deploy:bscTestnet": "npm run deploy:bscTestnet -w contracts",
     "web": "npm run dev -w web",
     "build:web": "npm run build -w web",
     "e2e": "node web/e2e/demo.e2e.mjs http://127.0.0.1:5173/ evidence",
