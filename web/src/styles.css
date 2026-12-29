@@ -99,6 +99,7 @@ input:disabled, select:disabled { opacity: .5; }
 .pos { color: var(--go); }
 .neg { color: var(--nogo); }
 .unknown { color: var(--warn); font-weight: 600; }
+.warn-text { color: var(--warn); }
 
 .breakdown { width: 100%; border-collapse: collapse; font-size: 14px; }
 .breakdown th { text-align: left; font-weight: 400; color: var(--muted); padding: 5px 0; }

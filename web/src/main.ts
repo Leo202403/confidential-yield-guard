@@ -2,6 +2,7 @@ import './styles.css';
 
 import {
   FULL_RANGE,
+  MAX_AMOUNT,
   SCENARIOS,
   UNIT,
   evaluate,
@@ -230,12 +231,11 @@ function toProfile(v: OnchainProfileView): OnchainProfile {
 }
 
 function intentUnits(plan: UserPlan): { amount: bigint; minProfit: bigint } | null {
-  if (!Number.isFinite(plan.positionUsd) || plan.positionUsd <= 0) return null;
-  if (!Number.isFinite(plan.minProfitUsd) || plan.minProfitUsd < 0) return null;
-  return {
-    amount: BigInt(Math.round(plan.positionUsd * Number(UNIT))),
-    minProfit: BigInt(Math.ceil(plan.minProfitUsd * Number(UNIT))),
-  };
+  const a = Math.round(plan.positionUsd * Number(UNIT));
+  const m = Math.ceil(plan.minProfitUsd * Number(UNIT));
+  // BigInt(Infinity | NaN | 1e305·1e6) throws RangeError: refuse anything that is not a safe integer.
+  if (!Number.isSafeInteger(a) || !Number.isSafeInteger(m) || a <= 0 || m < 0) return null;
+  return { amount: BigInt(a), minProfit: BigInt(m) };
 }
 
 function poolFor(s: Session, scenarioId: string) {
@@ -359,6 +359,8 @@ function renderExecution(): void {
       ? onchainGate(toProfile(prof.view), plan!.horizonDays, units.amount, units.minProfit)
       : null;
   const ready = state.operator === true && (state.balance ?? 0n) > 0n;
+  const overCap = units !== null && units.amount > MAX_AMOUNT;
+  const shortBalance = units !== null && state.balance !== null && state.balance < units.amount;
   const canSubmit = verdict === 'GO' && units !== null && horizonOk && !busy;
   const canForce = verdict !== 'GO' && verdict !== 'invalid' && units !== null && horizonOk && !busy;
   el.dataset.state = state.chainError ? 'error' : 'connected';
@@ -430,7 +432,9 @@ function renderExecution(): void {
           <li>
             <button id="btn-submit" class="btn primary" ${canSubmit ? '' : 'disabled'} title="${verdict === 'GO' ? '' : 'Only a GO verdict can generate a confidential intent'}">3 · Encrypt &amp; submit intent</button>
             ${verdict !== 'GO' ? `<p class="small muted">Locked: calculator verdict is ${esc(verdict === null ? '—' : VERDICT_COPY[verdict].title)}.</p>` : ''}
-            ${!ready && verdict === 'GO' ? '<p class="small muted">Tip: mint and approve first, or the gate will move an encrypted 0.</p>' : ''}
+            ${overCap ? `<p class="small warn-text" id="hint-cap">This amount exceeds the on-chain per-intent cap (2^44 units ≈ ${usd(Number(MAX_AMOUNT) / 1e6)}): the gate will decide FAIL.</p>` : ''}
+            ${!overCap && shortBalance ? `<p class="small warn-text" id="hint-balance">Your encrypted balance (${usd(Number(state.balance) / 1e6)}, visible only to you) is below this intent: even a PASS would move $0.00. Mint first or lower the position.</p>` : ''}
+            ${!ready && !shortBalance && verdict === 'GO' ? '<p class="small muted">Tip: mint and approve first, or the gate will move an encrypted 0.</p>' : ''}
             ${canForce ? '<button id="btn-force" class="btn ghost">Submit anyway — prove the contract refuses on its own</button>' : ''}
           </li>
           <li><button id="btn-withdraw" class="btn" ${busy || (state.position ?? 0n) === 0n ? 'disabled' : ''}>4 · Withdraw full position (encrypted)</button></li>
@@ -442,10 +446,8 @@ function renderExecution(): void {
     ${lastHtml}
     <ul class="log">${state.log.map((l) => `<li class="${l.kind}"><time>${l.t}</time> ${esc(l.msg)}</li>`).join('')}</ul>`;
 
-  $('sel-pool').onchange = (e) => {
-    state.poolScenarioId = (e.target as HTMLSelectElement).value;
-    void run('refresh', async () => {});
-  };
+  // Keep both selectors on the same pool: the calculator above always evaluates the pool being submitted to.
+  $('sel-pool').onchange = (e) => loadScenario((e.target as HTMLSelectElement).value);
   const accSel = document.getElementById('sel-account') as HTMLSelectElement | null;
   if (accSel)
     accSel.onchange = (e) => {

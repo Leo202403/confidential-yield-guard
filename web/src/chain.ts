@@ -24,6 +24,8 @@ import { bscTestnet as fhevmBscTestnet, defineFhevmChain, type FhevmChain } from
 import { createFhevmClient, hasFhevmRuntimeConfig, setFhevmRuntimeConfig } from '@fhevm/sdk/viem';
 import { createFhevmCleartextClient } from '@fhevm/sdk/viem/cleartext';
 
+import { BSC_TESTNET_ID, ensureBscTestnet, type Eip1193 } from './network.ts';
+
 export interface Deployment {
   chainId: number;
   network: string;
@@ -109,8 +111,9 @@ export async function connectLocal(dep: Deployment): Promise<Session> {
 
 /** BSC Testnet with an injected wallet. Wired, NOT exercised by the authors. */
 export async function connectTestnet(dep: Deployment): Promise<Session> {
-  const eth = (window as unknown as { ethereum?: { request: (a: unknown) => Promise<unknown> } }).ethereum;
+  const eth = (window as unknown as { ethereum?: Eip1193 }).ethereum;
   if (eth === undefined) throw new Error('no injected wallet (window.ethereum) found');
+  if (dep.chainId !== BSC_TESTNET_ID) throw new Error(`deployment file is for chainId ${dep.chainId}, expected 97`);
   const chain = defineChain({
     id: 97,
     name: 'BNB Smart Chain Testnet',
@@ -122,6 +125,9 @@ export async function connectTestnet(dep: Deployment): Promise<Session> {
   const accounts = (await eth.request({ method: 'eth_requestAccounts' })) as Address[];
   const account = accounts[0];
   if (account === undefined) throw new Error('wallet returned no account');
+  await ensureBscTestnet(eth);
+  const live = await publicClient.getChainId();
+  if (live !== BSC_TESTNET_ID) throw new Error(`Wallet is on chainId ${live}; expected BSC Testnet (97)`);
   const wallet = createWalletClient({ chain, account, transport });
   ensureRuntime();
   const fhevm = createFhevmClient({ publicClient, chain: fhevmBscTestnet }) as unknown as Fhevm;

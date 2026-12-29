@@ -79,6 +79,20 @@ try {
   await setField('m-tvlUsd', '');
   check('blank TVL → INSUFFICIENT DATA', (await badge()) === 'INSUFFICIENT DATA');
 
+  // ---------- R1 regressions from the blind review (numeric fail-closed)
+  await page.click('button.scenario[data-id="stable-go"]');
+  await setField('m-nominalAprPct', '0');
+  await setField('m-entryExitGasUsd', '500');
+  await setField('m-annualVolatilityPct', '0');
+  await page.selectOption('#p-range', 'concentrated');
+  await setField('p-lower', '-1e-15');
+  await setField('p-upper', '1e-15');
+  check('R1: micro range ±1e-15 % on a 0 % APR / $500 gas pool → INVALID INPUT, never GO', (await badge()) === 'INVALID INPUT', await badge());
+  await page.click('button.scenario[data-id="stable-go"]');
+  await setField('p-position', '1e307');
+  await setField('m-tvlUsd', '1e307');
+  check('R1: 1e307-scale inputs → INVALID INPUT, never GO', (await badge()) === 'INVALID INPUT', await badge());
+
   // ---------- confidential execution against the local FHEVM node
   await page.click('button.scenario[data-id="stable-go"]');
   await waitExec((t) => t.includes('Local FHEVM node'), 'connected to local node');
@@ -135,6 +149,77 @@ try {
   await waitIdle();
   txt = await waitExec((t) => /Position in this pool\s*\$0\.00/.test(t), 'position withdrawn');
   check('withdraw restores balance $50,000.00', /cDUSD balance\s*\$50,000\.00/.test(txt));
+
+  // ---------- R1: no uncaught RangeError, readable hints, pool selector sync
+  await setField('p-position', '1e305');
+  check(
+    'R1: 1e305 position while connected → INVALID INPUT, submit locked, no exception',
+    (await badge()) === 'INVALID INPUT' && !(await page.locator('#btn-submit').isEnabled()),
+  );
+  await setField('p-position', '60000');
+  check('R1: intent above the encrypted balance shows a readable hint', (await page.locator('#hint-balance').count()) === 1);
+  await setField('p-position', '20000000');
+  check('R1: intent above the 2^44 on-chain cap shows a readable hint', (await page.locator('#hint-cap').count()) === 1);
+  await page.click('button.scenario[data-id="stable-go"]');
+  await waitIdle();
+  await page.selectOption('#sel-pool', 'hot-apr-no-go');
+  await waitIdle();
+  check(
+    'R1: switching the on-chain pool syncs the calculator (NO-GO, submit locked)',
+    (await badge()) === 'NO-GO' &&
+      (await page.locator('button.scenario[data-id="hot-apr-no-go"]').getAttribute('aria-pressed')) === 'true' &&
+      !(await page.locator('#btn-submit').isEnabled()),
+  );
+  await page.selectOption('#sel-pool', 'stable-go');
+  await waitIdle();
+
+  // ---------- R1: BSC Testnet chain guard, driven with fake EIP-1193 wallets in the real page
+  const net = await page.evaluate(async () => {
+    const m = await import('/src/network.ts');
+    const fake = (start, behaviour) => {
+      let id = start;
+      const calls = [];
+      return {
+        calls,
+        async request({ method, params }) {
+          calls.push(method);
+          if (method === 'eth_chainId') return id;
+          if (method === 'wallet_switchEthereumChain') {
+            if (behaviour === 'reject') throw Object.assign(new Error('user rejected'), { code: 4001 });
+            if (behaviour === 'unknown') throw Object.assign(new Error('unrecognized chain'), { code: 4902 });
+            if (behaviour === 'ignore') return null;
+            id = params[0].chainId;
+            return null;
+          }
+          if (method === 'wallet_addEthereumChain') {
+            id = '0x61';
+            return null;
+          }
+          throw new Error(`unexpected ${method}`);
+        },
+      };
+    };
+    const run = async (p) => {
+      try {
+        await m.ensureBscTestnet(p);
+        return `ok:${p.calls.join(',')}`;
+      } catch (e) {
+        return `err:${e.message}`;
+      }
+    };
+    return {
+      already: await run(fake('0x61')),
+      switched: await run(fake('0x1', 'accept')),
+      rejected: await run(fake('0x38', 'reject')),
+      added: await run(fake('0x1', 'unknown')),
+      ignored: await run(fake('0x38', 'ignore')),
+    };
+  });
+  check('R1: wallet already on 97 → no switch request', net.already === 'ok:eth_chainId', net.already);
+  check('R1: wallet on mainnet → wallet_switchEthereumChain(0x61) then verified', net.switched.startsWith('ok:') && net.switched.includes('wallet_switchEthereumChain'), net.switched);
+  check('R1: user rejects the switch → readable "chainId 97" error', net.rejected.startsWith('err:') && net.rejected.includes('chainId 97'), net.rejected);
+  check('R1: unknown network → wallet_addEthereumChain then verified', net.added.includes('wallet_addEthereumChain'), net.added);
+  check('R1: wallet silently stays on 56 → refused with live chain id', net.ignored.startsWith('err:') && net.ignored.includes('chainId 56'), net.ignored);
 
   await page.selectOption('#sel-account', { index: 1 });
   await waitIdle();
