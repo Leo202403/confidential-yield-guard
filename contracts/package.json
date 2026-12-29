@@ -1,0 +1,30 @@
+{
+  "name": "@yield-guard/contracts",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "license": "MIT",
+  "devDependencies": {
+    "@fhevm/hardhat-plugin-v3": "^0.14.2",
+    "@fhevm/sdk": "^0.14.10",
+    "@nomicfoundation/hardhat-ignition": "^3.1.11",
+    "@nomicfoundation/hardhat-toolbox-viem": "^5.0.7",
+    "@types/node": "^22.20.8",
+    "hardhat": "^3.25.0",
+    "typescript": "^5.9.3",
+    "viem": "^2.55.19",
+    "@yield-guard/engine": "0.1.0"
+  },
+  "dependencies": {
+    "@fhevm/solidity": "^0.14.9",
+    "encrypted-types": "^0.0.4"
+  },
+  "scripts": {
+    "compile": "hardhat build",
+    "test": "hardhat test",
+    "chain": "hardhat node --network hardhatMainnet",
+    "deploy:local": "hardhat run scripts/deploy.ts --network localhost",
+    "deploy:bscTestnet": "hardhat run scripts/deploy.ts --network bscTestnet",
+    "typecheck": "tsc --noEmit -p ."
+  }
+}
