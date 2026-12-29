@@ -1,8 +1,8 @@
 {
   "base": "http://127.0.0.1:5173/",
-  "at": "2026-12-29T04:22:14.557Z",
-  "passed": 35,
-  "total": 35,
+  "at": "2026-12-29T04:49:10.870Z",
+  "passed": 46,
+  "total": 46,
   "results": [
     {
       "name": "default scenario is GO",
@@ -63,6 +63,16 @@
       "name": "blank TVL → INSUFFICIENT DATA",
       "ok": true,
       "detail": ""
+    },
+    {
+      "name": "R1: micro range ±1e-15 % on a 0 % APR / $500 gas pool → INVALID INPUT, never GO",
+      "ok": true,
+      "detail": "INVALID INPUT"
+    },
+    {
+      "name": "R1: 1e307-scale inputs → INVALID INPUT, never GO",
+      "ok": true,
+      "detail": "INVALID INPUT"
     },
     {
       "name": "connected to local FHEVM node",
@@ -148,6 +158,51 @@
       "name": "withdraw restores balance $50,000.00",
       "ok": true,
       "detail": ""
+    },
+    {
+      "name": "R1: 1e305 position while connected → INVALID INPUT, submit locked, no exception",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "R1: intent above the encrypted balance shows a readable hint",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "R1: intent above the 2^44 on-chain cap shows a readable hint",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "R1: switching the on-chain pool syncs the calculator (NO-GO, submit locked)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "R1: wallet already on 97 → no switch request",
+      "ok": true,
+      "detail": "ok:eth_chainId"
+    },
+    {
+      "name": "R1: wallet on mainnet → wallet_switchEthereumChain(0x61) then verified",
+      "ok": true,
+      "detail": "ok:eth_chainId,wallet_switchEthereumChain,eth_chainId"
+    },
+    {
+      "name": "R1: user rejects the switch → readable \"chainId 97\" error",
+      "ok": true,
+      "detail": "err:Please switch your wallet to BNB Smart Chain Testnet (chainId 97) and reconnect."
+    },
+    {
+      "name": "R1: unknown network → wallet_addEthereumChain then verified",
+      "ok": true,
+      "detail": "ok:eth_chainId,wallet_switchEthereumChain,wallet_addEthereumChain,eth_chainId"
+    },
+    {
+      "name": "R1: wallet silently stays on 56 → refused with live chain id",
+      "ok": true,
+      "detail": "err:Wallet is on chainId 56; expected BSC Testnet (97). Please switch your wallet to BNB Smart Chain Testnet (chainId 97) and reconnect."
     },
     {
       "name": "Bob sees his own (zero) balance, not Alice’s",
