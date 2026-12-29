@@ -4,6 +4,10 @@ import { isVerified, type Measured } from './measured.ts';
 /** Fraction of the position a single re-centering swap trades (≈ half the inventory). */
 export const REBALANCE_SWAP_FRACTION = 0.5;
 export const MAX_HORIZON_DAYS = 3650;
+/** Upper bound for any USD amount or market value: keeps every float product far from overflow. */
+export const MAX_INPUT_VALUE = 1e15;
+/** Minimum distance of a concentrated-range bound from the current price, in % (avoids 1/0 in c). */
+export const MIN_RANGE_SEPARATION_PCT = 1e-7;
 
 /** Pool-level facts. Every one is a Measured value: missing is never treated as zero. */
 export interface PoolMarket {
@@ -100,17 +104,29 @@ function finite(n: number): boolean {
 
 function validatePlan(plan: UserPlan, errors: string[]): void {
   if (!finite(plan.positionUsd) || plan.positionUsd <= 0) errors.push('position size must be a finite number > 0');
+  else if (plan.positionUsd > MAX_INPUT_VALUE) errors.push(`position size cannot exceed ${MAX_INPUT_VALUE.toExponential()} USD`);
   if (!Number.isInteger(plan.horizonDays) || plan.horizonDays < 1 || plan.horizonDays > MAX_HORIZON_DAYS)
     errors.push(`horizon must be a whole number of days in [1, ${MAX_HORIZON_DAYS}]`);
   if (!finite(plan.minProfitUsd) || plan.minProfitUsd < 0) errors.push('minimum profit must be a finite number ≥ 0');
+  else if (plan.minProfitUsd > MAX_INPUT_VALUE) errors.push(`minimum profit cannot exceed ${MAX_INPUT_VALUE.toExponential()} USD`);
   if (!finite(plan.stressMovePct) || plan.stressMovePct < 0 || plan.stressMovePct >= 100)
     errors.push('stress move must be in [0, 100) %');
-  if (plan.maxStressLossUsd !== undefined && (!finite(plan.maxStressLossUsd) || plan.maxStressLossUsd < 0))
-    errors.push('max stress loss must be a finite number ≥ 0 when set');
+  if (
+    plan.maxStressLossUsd !== undefined &&
+    (!finite(plan.maxStressLossUsd) || plan.maxStressLossUsd < 0 || plan.maxStressLossUsd > MAX_INPUT_VALUE)
+  )
+    errors.push(`max stress loss must be in [0, ${MAX_INPUT_VALUE.toExponential()}] USD when set`);
   const r = plan.range;
   if (!isFullRange(r)) {
     if (!finite(r.lowerPct) || r.lowerPct <= -100 || r.lowerPct >= 0) errors.push('range lower bound must be in (-100, 0) %');
     if (!finite(r.upperPct) || r.upperPct <= 0) errors.push('range upper bound must be a finite number > 0 %');
+    // In IEEE-754, 1 ± 1e-17 === 1: bounds that close to the price make the concentration factor 1/0.
+    if (
+      (finite(r.lowerPct) && r.lowerPct < 0 && r.lowerPct > -MIN_RANGE_SEPARATION_PCT) ||
+      (finite(r.upperPct) && r.upperPct > 0 && r.upperPct < MIN_RANGE_SEPARATION_PCT) ||
+      (finite(r.upperPct) && r.upperPct > MAX_INPUT_VALUE)
+    )
+      errors.push(`range bounds must be at least ${MIN_RANGE_SEPARATION_PCT} % from the current price and finite`);
   }
 }
 
@@ -121,6 +137,7 @@ function validateMarket(m: PoolMarket, errors: string[]): void {
     if (!isVerified(f)) continue;
     if (!finite(f.value)) errors.push(`${LABELS[key]} must be a finite number`);
     else if (f.value < 0) errors.push(`${LABELS[key]} cannot be negative`);
+    else if (f.value > MAX_INPUT_VALUE) errors.push(`${LABELS[key]} cannot exceed ${MAX_INPUT_VALUE.toExponential()}`);
   }
   if (isVerified(m.tvlUsd) && finite(m.tvlUsd.value) && m.tvlUsd.value === 0)
     errors.push('pool TVL is 0: an APR quoted on an empty pool is undefined');
@@ -200,10 +217,20 @@ export function evaluate(market: PoolMarket, plan: UserPlan): Evaluation {
     ((grossYieldUsd - (totalCostUsd - entryExitSlippageUsd) - plan.minProfitUsd) / P) * 10_000;
   const marginUsd = netEvUsd - plan.minProfitUsd;
 
+  // Hard guard: any non-finite intermediate is an error, never a verdict (NaN < 0 is false in JS).
+  const numbers = [
+    dilutionFactor, effApr, grossYieldUsd, entryExitGasUsd, entryExitSlippageUsd, rebalanceGasUsd,
+    rebalanceSlippageUsd, lvrUsd, totalCostUsd, netEvUsd, il, stressIlUsd, stressNetUsd,
+    breakevenAprPct, maxRoundTripSlippageBps, marginUsd,
+  ];
+  if (!numbers.every(Number.isFinite) || (breakevenHorizonDays !== null && !Number.isFinite(breakevenHorizonDays))) {
+    return { kind: 'invalid', errors: ['numerical overflow in net-EV calculation: refusing to decide'] };
+  }
+
   const reasons: string[] = [];
-  let verdict: 'GO' | 'NO_GO' = 'GO';
-  if (marginUsd < 0) {
-    verdict = 'NO_GO';
+  // Fail-closed: GO only on a positively established margin.
+  let verdict: 'GO' | 'NO_GO' = marginUsd >= 0 ? 'GO' : 'NO_GO';
+  if (verdict === 'NO_GO') {
     reasons.push(
       netEvUsd < 0
         ? `negative expectancy: net EV ${netEvUsd.toFixed(2)} USD after all costs`

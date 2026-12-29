@@ -175,3 +175,41 @@ describe('AMM maths', () => {
     expect(concentrationFactor({ lowerPct: -5, upperPct: 5 })).toBeGreaterThan(concentrationFactor({ lowerPct: -20, upperPct: 20 }));
   });
 });
+
+describe('blind-review regressions (R1): numeric fail-closed', () => {
+  // A pool that must lose money: 0 % APR and 500 USD gas.
+  const losing: PoolMarket = { ...market, nominalAprPct: verified(0), entryExitGasUsd: verified(500) };
+
+  it('micro range [-1e-15 %, +1e-15 %] with 0 % volatility is rejected, never GO (was 0·∞ = NaN → GO)', () => {
+    const r = evaluate(losing, { ...plan, range: { lowerPct: -1e-15, upperPct: 1e-15 } });
+    expect(r.kind).toBe('invalid');
+    if (r.kind === 'invalid') expect(r.errors.join(' ')).toMatch(/range bounds/);
+  });
+
+  it('1e307-scale inputs are rejected as out of bounds, never GO (was ∞ − ∞ = NaN → GO)', () => {
+    const huge: PoolMarket = {
+      ...market,
+      nominalAprPct: verified(500),
+      tvlUsd: verified(1e307),
+      entryExitGasUsd: verified(1e308),
+    };
+    const r = evaluate(huge, { ...plan, positionUsd: 1e307 });
+    expect(r.kind).toBe('invalid');
+  });
+
+  it('1e305 position is rejected (front-end used to throw RangeError on it)', () => {
+    expect(evaluate(market, { ...plan, positionUsd: 1e305 }).kind).toBe('invalid');
+    expect(evaluate(market, { ...plan, minProfitUsd: 1e305 }).kind).toBe('invalid');
+  });
+
+  it('values at the documented bound (1e15) still evaluate to a finite verdict', () => {
+    const r = evaluate({ ...market, tvlUsd: verified(1e15) }, { ...plan, positionUsd: 1e15, minProfitUsd: 1e15 });
+    expect(r.kind).toBe('evaluated');
+    if (r.kind === 'evaluated' && r.verdict !== 'INSUFFICIENT_DATA') expect(Number.isFinite(r.sensitivity.marginUsd)).toBe(true);
+  });
+
+  it('a range just inside the separation limit is accepted and finite', () => {
+    const r = evaluate(market, { ...plan, range: { lowerPct: -1e-6, upperPct: 1e-6 }, minProfitUsd: 0 });
+    expect(r.kind).toBe('evaluated');
+  });
+});

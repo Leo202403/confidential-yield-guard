@@ -211,3 +211,34 @@ describe('property: on-chain integer gate is a conservative image of the engine'
     ).toThrow(/fail-closed/);
   });
 });
+
+describe('property: extreme doubles never produce GO without a finite, non-negative margin (R1)', () => {
+  it('holds for arbitrary doubles incl. NaN, ±∞, 1e308 and sub-normal ranges', () => {
+    const anyNum = fc.oneof(
+      fc.double(),
+      fc.constantFrom(Number.NaN, Infinity, -Infinity, 1e308, 1e307, 1e305, 1e-15, -1e-15, 0),
+    );
+    fc.assert(
+      fc.property(
+        fc.array(anyNum, { minLength: 8, maxLength: 8 }),
+        anyNum,
+        anyNum,
+        anyNum,
+        anyNum,
+        (mv, P, M, lo, hi) => {
+          const m = Object.fromEntries(KEYS.map((k, i) => [k, verified(mv[i]!)])) as unknown as PoolMarket;
+          const r = evaluate(m, {
+            positionUsd: P,
+            horizonDays: 30,
+            minProfitUsd: M,
+            range: { lowerPct: lo, upperPct: hi },
+            stressMovePct: 10,
+          });
+          if (r.kind !== 'evaluated' || r.verdict !== 'GO') return true;
+          return Number.isFinite(r.sensitivity.marginUsd) && r.sensitivity.marginUsd >= 0 && Number.isFinite(r.breakdown.netEvUsd);
+        },
+      ),
+      { numRuns: 3000 },
+    );
+  });
+});
